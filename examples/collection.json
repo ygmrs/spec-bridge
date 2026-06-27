@@ -1,0 +1,432 @@
+{
+  "info": {
+    "name": "SpecBridge Examples",
+    "description": "Postman collection for validating SpecBridge locally. The examples cover health checks and service-definition ingestion using URL, object, string, and file sources.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Verifies that the SpecBridge service is running."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('returns service status', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('status');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Transform Definitions",
+      "item": [
+        {
+          "name": "OpenAPI - Object Source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"openapi\",\n  \"source_type\": \"object\",\n  \"source\": {\n    \"openapi\": \"3.0.3\",\n    \"info\": {\n      \"title\": \"Customer Operations Service\",\n      \"version\": \"1.0.0\",\n      \"description\": \"Example service definition used to validate SpecBridge normalization.\"\n    },\n    \"paths\": {\n      \"/customers/{customerId}\": {\n        \"get\": {\n          \"operationId\": \"GetCustomerById\",\n          \"summary\": \"Get customer profile by ID\",\n          \"parameters\": [\n            {\n              \"name\": \"customerId\",\n              \"in\": \"path\",\n              \"required\": true,\n              \"description\": \"Unique customer identifier.\",\n              \"schema\": {\n                \"type\": \"string\"\n              }\n            },\n            {\n              \"name\": \"includeActivity\",\n              \"in\": \"query\",\n              \"required\": false,\n              \"description\": \"Whether to include recent account activity.\",\n              \"schema\": {\n                \"type\": \"boolean\",\n                \"default\": false\n              }\n            }\n          ],\n          \"responses\": {\n            \"200\": {\n              \"description\": \"Customer profile returned successfully.\",\n              \"content\": {\n                \"application/json\": {\n                  \"schema\": {\n                    \"$ref\": \"#/components/schemas/CustomerProfile\"\n                  }\n                }\n              }\n            },\n            \"404\": {\n              \"description\": \"Customer not found.\"\n            }\n          }\n        }\n      },\n      \"/tickets\": {\n        \"post\": {\n          \"operationId\": \"CreateSupportTicket\",\n          \"summary\": \"Create a support ticket\",\n          \"requestBody\": {\n            \"required\": true,\n            \"content\": {\n              \"application/json\": {\n                \"schema\": {\n                  \"$ref\": \"#/components/schemas/CreateTicketRequest\"\n                },\n                \"example\": {\n                  \"customerId\": \"cus_12345\",\n                  \"priority\": \"HIGH\",\n                  \"subject\": \"Unable to access account dashboard\"\n                }\n              }\n            }\n          },\n          \"responses\": {\n            \"201\": {\n              \"description\": \"Support ticket created successfully.\",\n              \"content\": {\n                \"application/json\": {\n                  \"schema\": {\n                    \"$ref\": \"#/components/schemas/SupportTicket\"\n                  }\n                }\n              }\n            },\n            \"400\": {\n              \"description\": \"Invalid support ticket request.\"\n            }\n          }\n        }\n      }\n    },\n    \"components\": {\n      \"schemas\": {\n        \"CustomerProfile\": {\n          \"type\": \"object\",\n          \"required\": [\n            \"id\",\n            \"email\",\n            \"status\"\n          ],\n          \"properties\": {\n            \"id\": {\n              \"type\": \"string\",\n              \"description\": \"Unique customer identifier.\"\n            },\n            \"email\": {\n              \"type\": \"string\",\n              \"description\": \"Primary customer email address.\"\n            },\n            \"fullName\": {\n              \"type\": \"string\",\n              \"description\": \"Customer full name.\"\n            },\n            \"status\": {\n              \"type\": \"string\",\n              \"description\": \"Current customer account status.\",\n              \"enum\": [\n                \"ACTIVE\",\n                \"PAUSED\",\n                \"SUSPENDED\",\n                \"CLOSED\"\n              ]\n            },\n            \"createdAt\": {\n              \"type\": \"string\",\n              \"format\": \"date-time\"\n            },\n            \"updatedAt\": {\n              \"type\": \"string\",\n              \"format\": \"date-time\"\n            }\n          }\n        },\n        \"CreateTicketRequest\": {\n          \"type\": \"object\",\n          \"required\": [\n            \"customerId\",\n            \"priority\",\n            \"subject\"\n          ],\n          \"properties\": {\n            \"customerId\": {\n              \"type\": \"string\"\n            },\n            \"priority\": {\n              \"type\": \"string\",\n              \"enum\": [\n                \"LOW\",\n                \"MEDIUM\",\n                \"HIGH\",\n                \"URGENT\"\n              ]\n            },\n            \"subject\": {\n              \"type\": \"string\"\n            },\n            \"description\": {\n              \"type\": \"string\"\n            }\n          }\n        },\n        \"SupportTicket\": {\n          \"type\": \"object\",\n          \"required\": [\n            \"id\",\n            \"customerId\",\n            \"status\",\n            \"priority\"\n          ],\n          \"properties\": {\n            \"id\": {\n              \"type\": \"string\"\n            },\n            \"customerId\": {\n              \"type\": \"string\"\n            },\n            \"status\": {\n              \"type\": \"string\",\n              \"enum\": [\n                \"OPEN\",\n                \"IN_PROGRESS\",\n                \"RESOLVED\",\n                \"CLOSED\"\n              ]\n            },\n            \"priority\": {\n              \"type\": \"string\",\n              \"enum\": [\n                \"LOW\",\n                \"MEDIUM\",\n                \"HIGH\",\n                \"URGENT\"\n              ]\n            },\n            \"createdAt\": {\n              \"type\": \"string\",\n              \"format\": \"date-time\"\n            }\n          }\n        }\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Transforms an inline OpenAPI 3.0 object into the normalized SpecBridge function model."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('returns normalized functions', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('functions');",
+                  "  pm.expect(body.functions).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Swagger - URL Source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"swagger\",\n  \"source_type\": \"url\",\n  \"source\": \"https://petstore.swagger.io/v2/swagger.json\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Transforms a Swagger 2.0 definition from a URL source."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Postman - Object Source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"postman\",\n  \"source_type\": \"object\",\n  \"source\": {\n    \"info\": {\n      \"name\": \"Customer Operations Collection\",\n      \"schema\": \"https://schema.getpostman.com/json/collection/v2.1.0/collection.json\"\n    },\n    \"item\": [\n      {\n        \"name\": \"Get Customer\",\n        \"request\": {\n          \"method\": \"GET\",\n          \"header\": [],\n          \"url\": {\n            \"raw\": \"https://api.example.com/customers/{{customerId}}\",\n            \"protocol\": \"https\",\n            \"host\": [\n              \"api\",\n              \"example\",\n              \"com\"\n            ],\n            \"path\": [\n              \"customers\",\n              \"{{customerId}}\"\n            ],\n            \"variable\": [\n              {\n                \"key\": \"customerId\",\n                \"value\": \"cus_12345\"\n              }\n            ]\n          }\n        }\n      },\n      {\n        \"name\": \"Create Support Ticket\",\n        \"request\": {\n          \"method\": \"POST\",\n          \"header\": [\n            {\n              \"key\": \"Content-Type\",\n              \"value\": \"application/json\",\n              \"type\": \"text\"\n            }\n          ],\n          \"body\": {\n            \"mode\": \"raw\",\n            \"raw\": \"{\\\"customerId\\\": \\\"cus_12345\\\", \\\"priority\\\": \\\"HIGH\\\", \\\"subject\\\": \\\"Unable to access account dashboard\\\"}\"\n          },\n          \"url\": {\n            \"raw\": \"https://api.example.com/tickets\",\n            \"protocol\": \"https\",\n            \"host\": [\n              \"api\",\n              \"example\",\n              \"com\"\n            ],\n            \"path\": [\n              \"tickets\"\n            ]\n          }\n        }\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Transforms an inline Postman Collection object into the normalized SpecBridge function model."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "WSDL - URL Source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"wsdl\",\n  \"source_type\": \"url\",\n  \"source\": \"https://www.dataaccess.com/webservicesserver/NumberConversion.wso?WSDL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Transforms a WSDL document from a URL source."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI - String Source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"openapi\",\n  \"source_type\": \"string\",\n  \"source\": \"{\\\"openapi\\\": \\\"3.0.3\\\", \\\"info\\\": {\\\"title\\\": \\\"Inventory Service\\\", \\\"version\\\": \\\"1.0.0\\\"}, \\\"paths\\\": {\\\"/inventory/{sku}\\\": {\\\"get\\\": {\\\"operationId\\\": \\\"GetInventoryBySku\\\", \\\"parameters\\\": [{\\\"name\\\": \\\"sku\\\", \\\"in\\\": \\\"path\\\", \\\"required\\\": true, \\\"schema\\\": {\\\"type\\\": \\\"string\\\"}}], \\\"responses\\\": {\\\"200\\\": {\\\"description\\\": \\\"Inventory item returned successfully.\\\"}}}}}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Transforms an OpenAPI definition provided as a raw string."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI - File Upload",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "type",
+                  "value": "openapi",
+                  "type": "text"
+                },
+                {
+                  "key": "source_type",
+                  "value": "file",
+                  "type": "text"
+                },
+                {
+                  "key": "source",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Upload a local OpenAPI, Swagger, WSDL, JSON, XML, or YAML definition file. Select a local file for the source field before sending the request."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Validation Examples",
+      "item": [
+        {
+          "name": "Invalid Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"unknown\",\n  \"source_type\": \"url\",\n  \"source\": \"https://example.com/openapi.json\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Demonstrates the 400 response returned when an unsupported definition type is submitted."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid Source Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"openapi\",\n  \"source_type\": \"buffer\",\n  \"source\": \"https://example.com/openapi.json\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/transform",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "transform"
+              ]
+            },
+            "description": "Demonstrates the 400 response returned when an unsupported source type is submitted."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 400', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
